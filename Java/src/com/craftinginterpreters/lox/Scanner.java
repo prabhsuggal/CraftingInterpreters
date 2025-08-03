@@ -79,7 +79,10 @@ class Scanner {
         if (match('/')) {
           // A comment goes until the end of the line.
           while (peek() != '\n' && !isAtEnd()) advance();
-        } else {
+        } else if(match('*')) {
+          comment(); break;
+        }
+        else {
           addToken(SLASH);
         }
         break;
@@ -102,6 +105,37 @@ class Scanner {
           Lox.error(line, "Unexpected character.");
         }
         break;
+    }
+  }
+
+  private void comment() {
+    while (peek() != '*' && !isAtEnd()) {
+      if (peek() == '\n') line++;
+      if (peek() == '/' && peekNext() == '*') {
+        advance();advance();
+        // Nested comment
+        comment();
+      } else {
+        // Consume the character.
+        advance();
+      }
+    }
+
+    // Consume the '*'.
+    if (isAtEnd()) {
+      Lox.error(line, "Unterminated comment.");
+      return;
+    }
+    advance();
+    if(peek() == '/') {
+      // Consume the '*'.
+      advance();
+    } else if (isAtEnd()) {
+      Lox.error(line, "Unterminated comment.");
+      return;
+    } else {
+      // If we reach here, we need to still consume the rest of the comment.
+      comment();
     }
   }
 
