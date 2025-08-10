@@ -1,3 +1,14 @@
 .vscode
 .DS_store
 build
+
+# Compiled Java class files
+*.class
+
+# Java package files
+*.jar
+*.war
+*.ear
+
+# Log files
+*.log
