@@ -8,6 +8,7 @@ abstract class Expr {
     R visitGroupingExpr(Grouping expr);
     R visitLiteralExpr(Literal expr);
     R visitUnaryExpr(Unary expr);
+    R visitTernaryExpr(Ternary expr);
   }
   static class Binary extends Expr {
     Binary(Expr left, Token operator, Expr right) {
@@ -62,6 +63,26 @@ abstract class Expr {
 
     final Token operator;
     final Expr right;
+  }
+  static class Ternary extends Expr {
+    Ternary(Expr condition, Token questionTok, Expr trueBranch, Token colonTok, Expr falseBranch) {
+      this.condition = condition;
+      this.questionTok = questionTok;
+      this.trueBranch = trueBranch;
+      this.colonTok = colonTok;
+      this.falseBranch = falseBranch;
+    }
+
+    @Override
+    <R> R accept(Visitor<R> visitor) {
+      return visitor.visitTernaryExpr(this);
+    }
+
+    final Expr condition;
+    final Token questionTok;
+    final Expr trueBranch;
+    final Token colonTok;
+    final Expr falseBranch;
   }
 
   abstract <R> R accept(Visitor<R> visitor);

@@ -23,55 +23,42 @@ class Parser {
   }
 
   private Expr expression() {
-    return equality();
+    return comma();
+  }
+
+  private Expr comma() {
+    return parseBinaryWithErrorProduction(this::ternary, "comma", COMMA);
+  }
+
+  private Expr ternary() {
+    Expr condition = equality();
+
+    if (match(QUESTION)) {
+      Token questionTok = previous();
+      Expr trueBranch = equality();
+      consume(COLON, "Expect ':' after true branch.");
+      Token colonTok = previous();
+      Expr falseBranch = ternary();
+      return new Expr.Ternary(condition, questionTok, trueBranch, colonTok, falseBranch);
+    }
+
+    return condition;
   }
 
   private Expr equality() {
-    Expr expr = comparison();
-
-    while (match(BANG_EQUAL, EQUAL_EQUAL)) {
-      Token operator = previous();
-      Expr right = comparison();
-      expr = new Expr.Binary(expr, operator, right);
-    }
-
-    return expr;
+    return parseBinaryWithErrorProduction(this::comparison, "equality", BANG_EQUAL, EQUAL_EQUAL);
   }
 
   private Expr comparison() {
-    Expr expr = term();
-
-    while (match(GREATER, GREATER_EQUAL, LESS, LESS_EQUAL)) {
-      Token operator = previous();
-      Expr right = term();
-      expr = new Expr.Binary(expr, operator, right);
-    }
-
-    return expr;
+    return parseBinaryWithErrorProduction(this::term, "comparison", GREATER, GREATER_EQUAL, LESS, LESS_EQUAL);
   }
 
   private Expr term() {
-    Expr expr = factor();
-
-    while (match(MINUS, PLUS)) {
-      Token operator = previous();
-      Expr right = factor();
-      expr = new Expr.Binary(expr, operator, right);
-    }
-
-    return expr;
+    return parseBinaryWithErrorProduction(this::factor, "term", MINUS, PLUS);
   }
 
   private Expr factor() {
-    Expr expr = unary();
-
-    while (match(SLASH, STAR)) {
-      Token operator = previous();
-      Expr right = unary();
-      expr = new Expr.Binary(expr, operator, right);
-    }
-
-    return expr;
+    return parseBinaryWithErrorProduction(this::unary, "factor", SLASH, STAR);
   }
 
   private Expr unary() {
@@ -111,6 +98,37 @@ class Parser {
   private ParseError error(Token token, String message) {
     Lox.error(token, message);
     return new ParseError();
+  }
+
+  // Helper method to avoid code duplication for binary operator error productions
+  private Expr parseBinaryWithErrorProduction(
+      java.util.function.Supplier<Expr> operandParser,
+      String operatorName,
+      TokenType... operators) {
+
+    Token errToken = null;
+    Expr expr = null;
+
+    // Check for binary operator at the start (error production)
+    if (match(operators)) {
+      errToken = previous();
+    } else {
+      expr = operandParser.get();
+    }
+
+    // Parse remaining binary operators normally
+    while (match(operators)) {
+      Token operator = previous();
+      Expr right = operandParser.get();
+      expr = new Expr.Binary(expr, operator, right);
+    }
+
+    // Report error if we found an operator without left operand
+    if (errToken != null) {
+      throw error(errToken, "Expect operand before " + operatorName + " operator.");
+    }
+
+    return expr;
   }
 
   private void synchronize() {

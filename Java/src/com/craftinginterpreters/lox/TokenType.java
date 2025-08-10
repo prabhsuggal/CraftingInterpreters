@@ -11,6 +11,9 @@ enum TokenType {
   GREATER, GREATER_EQUAL,
   LESS, LESS_EQUAL,
 
+  // Miscellaneous.
+  QUESTION, COLON,
+
   // Literals.
   IDENTIFIER, STRING, NUMBER,
 
