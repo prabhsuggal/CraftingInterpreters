@@ -55,9 +55,7 @@ class Interpreter implements Expr.Visitor<Object> {
 
     if (object instanceof Double) {
       String text = object.toString();
-      if (text.endsWith(".0")) {
-        text = text.substring(0, text.length() - 2);
-      }
+      text = truncateDecimalFromIntString(text);
       return text;
     }
 
@@ -102,13 +100,19 @@ class Interpreter implements Expr.Visitor<Object> {
           return (double)left + (double)right;
         }
 
-        if (left instanceof String && right instanceof String) {
-          return (String)left + (String)right;
+        if (left instanceof String || right instanceof String) {
+          var leftStr = left.toString();
+          var rightStr = right.toString();
+          return truncateDecimalFromIntString(leftStr) +
+              truncateDecimalFromIntString(rightStr);
         }
         throw new RuntimeError(expr.operator,
             "Operands must be two numbers or two strings.");
       case SLASH:
         checkNumberOperands(expr.operator, left, right);
+        if (checkIfZero(right)) {
+          throw new RuntimeError(expr.operator, "Division by zero.");
+        }
         return (double)left / (double)right;
       case STAR:
         checkNumberOperands(expr.operator, left, right);
@@ -119,10 +123,24 @@ class Interpreter implements Expr.Visitor<Object> {
     return null;
   }
 
+  private String truncateDecimalFromIntString(String text) {
+    if (text.endsWith(".0")) {
+      text = text.substring(0, text.length() - 2);
+    }
+    return text;
+  }
+
   private void checkNumberOperands(Token operator,
                                    Object left, Object right) {
     if (left instanceof Double && right instanceof Double) return;
 
     throw new RuntimeError(operator, "Operands must be numbers.");
+  }
+
+  private boolean checkIfZero(Object object) {
+    if (object instanceof Double) {
+      return (double)object == 0;
+    }
+    return false;
   }
 }
