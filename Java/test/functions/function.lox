@@ -1,0 +1,14 @@
+fun sayHi(first, last) {
+  print "Hi, " + first + " " + last + "!";
+}
+
+fun nestedHi(first, last) {
+  fun actualHi(first, last) {
+    sayHi(first, last);
+  }
+
+  actualHi(first, last);
+}
+
+sayHi("Dear", "Reader");
+nestedHi("Dear", "Reader");
