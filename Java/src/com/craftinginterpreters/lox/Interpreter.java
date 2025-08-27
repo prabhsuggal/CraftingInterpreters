@@ -4,10 +4,12 @@ import java.util.List;
 
 class Interpreter implements Expr.Visitor<Object>,
                              Stmt.Visitor<Void> {
+  private boolean isRepl;
   private Environment environment = new Environment();
 
-  void interpret(List<Stmt> statements) {
+  void interpret(List<Stmt> statements, boolean isRepl) {
     try {
+      this.isRepl = isRepl;
       for (Stmt statement : statements) {
         execute(statement);
       }
@@ -104,7 +106,10 @@ class Interpreter implements Expr.Visitor<Object>,
 
   @Override
   public Void visitExpressionStmt(Stmt.Expression stmt) {
-    evaluate(stmt.expression);
+    Object value = evaluate(stmt.expression);
+    if (isRepl) {
+      System.out.println(stringify(value));
+    }
     return null;
   }
 
@@ -118,11 +123,13 @@ class Interpreter implements Expr.Visitor<Object>,
   @Override
   public Void visitVarStmt(Stmt.Var stmt) {
     Object value = null;
+    boolean isInitialized = false;
     if (stmt.initializer != null) {
       value = evaluate(stmt.initializer);
+      isInitialized = true;
     }
 
-    environment.define(stmt.name.lexeme, value);
+    environment.define(stmt.name.lexeme, value, isInitialized);
     return null;
   }
 
