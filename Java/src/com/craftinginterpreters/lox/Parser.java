@@ -11,6 +11,7 @@ class Parser {
 
   private final List<Token> tokens;
   private int current = 0;
+  private int loopDepth = 0;  // Track nested loop depth
 
   Parser(List<Token> tokens) {
     this.tokens = tokens;
@@ -41,8 +42,18 @@ class Parser {
     if (match(FOR)) return forStatement();
     if (match(IF)) return ifStatement();
     if (match(WHILE)) return whileStatement();
+    if (match(BREAK)) return breakStatement();
 
     return expressionStatement();
+  }
+
+  private Stmt breakStatement() {
+    Token keyword = previous();
+    if (loopDepth == 0) {
+      error(keyword, "'break' statement not within a loop.");
+    }
+    consume(SEMICOLON, "Expect ';' after 'break'.");
+    return new Stmt.Break(keyword);
   }
 
   private Stmt forStatement() {
@@ -69,23 +80,28 @@ class Parser {
     }
     consume(RIGHT_PAREN, "Expect ')' after for clauses.");
 
-    Stmt body = statement();
+    loopDepth++;  // Enter loop context
+    try {
+      Stmt body = statement();
 
-    if (increment != null) {
-      body = new Stmt.Block(
-        Arrays.asList(
-          body,
-          new Stmt.Expression(increment)));
+      if (increment != null) {
+        body = new Stmt.Block(
+          Arrays.asList(
+            body,
+            new Stmt.Expression(increment)));
+      }
+
+      if (condition == null) condition = new Expr.Literal(true);
+      body = new Stmt.While(condition, body);
+
+      if (initializer != null) {
+        body = new Stmt.Block(Arrays.asList(initializer, body));
+      }
+
+      return body;
+    } finally {
+      loopDepth--;  // Exit loop context
     }
-
-    if (condition == null) condition = new Expr.Literal(true);
-    body = new Stmt.While(condition, body);
-
-    if (initializer != null) {
-      body = new Stmt.Block(Arrays.asList(initializer, body));
-    }
-
-    return body;
   }
 
   private Stmt ifStatement() {
@@ -124,9 +140,14 @@ class Parser {
     consume(LEFT_PAREN, "Expect '(' after 'while'.");
     Expr condition = expression();
     consume(RIGHT_PAREN, "Expect ')' after condition.");
-    Stmt body = statement();
-
-    return new Stmt.While(condition, body);
+    
+    loopDepth++;  // Enter loop context
+    try {
+      Stmt body = statement();
+      return new Stmt.While(condition, body);
+    } finally {
+      loopDepth--;  // Exit loop context
+    }
   }
 
   private Stmt expressionStatement() {
