@@ -35,6 +35,9 @@ class Interpreter implements Expr.Visitor<Object>,
 
   @Override
   public Object visitLiteralExpr(Expr.Literal expr) {
+    if(expr.value instanceof Stmt.Function) {
+      return new LoxFunction((Stmt.Function)expr.value, environment);
+    }
     return expr.value;
   }
 

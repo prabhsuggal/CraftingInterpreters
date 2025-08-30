@@ -27,7 +27,10 @@ class Parser {
 
   private Stmt declaration() {
     try {
-      if (match(FUN)) return function("function");
+      if (match(FUN)){
+        if (!check(IDENTIFIER)) return lambdaStatement();
+        return function("function");
+      }
       if (match(VAR)) return varDeclaration();
       return statement();
     } catch (ParseError error) {
@@ -45,6 +48,12 @@ class Parser {
     if (match(RETURN)) return returnStatement();
 
     return expressionStatement();
+  }
+
+  private Stmt lambdaStatement() {
+    Stmt.Function lambda = functionDefinition(previous(), "lambda");
+    consume(SEMICOLON, "Expect ';' after lambda statement.");
+    return new Stmt.Expression(new Expr.Literal(lambda));
   }
 
   private Stmt forStatement() {
@@ -150,22 +159,7 @@ class Parser {
 
   private Stmt.Function function(String kind) {
     Token name = consume(IDENTIFIER, "Expect " + kind + " name.");
-    consume(LEFT_PAREN, "Expect '(' after " + kind + " name.");
-    List<Token> parameters = new ArrayList<>();
-    if (!check(RIGHT_PAREN)) {
-      do {
-        if (parameters.size() >= 255) {
-          error(peek(), "Can't have more than 255 parameters.");
-        }
-
-        parameters.add(
-            consume(IDENTIFIER, "Expect parameter name."));
-      } while (match(COMMA));
-    }
-    consume(RIGHT_PAREN, "Expect ')' after parameters.");
-    consume(LEFT_BRACE, "Expect '{' before " + kind + " body.");
-    List<Stmt> body = block();
-    return new Stmt.Function(name, parameters, body);
+    return functionDefinition(name, kind);
   }
 
   private List<Stmt> block() {
@@ -318,6 +312,7 @@ class Parser {
     if (match(FALSE)) return new Expr.Literal(false);
     if (match(TRUE)) return new Expr.Literal(true);
     if (match(NIL)) return new Expr.Literal(null);
+    if (match(FUN)) return new Expr.Literal(functionDefinition(previous(), "lambda"));
 
     if (match(NUMBER, STRING)) {
       return new Expr.Literal(previous().literal);
@@ -334,6 +329,25 @@ class Parser {
     }
 
     throw error(peek(), "Expect expression.");
+  }
+
+  private Stmt.Function functionDefinition(Token keyword, String kind) {
+    consume(LEFT_PAREN, "Expect '(' before " + kind + " params.");
+    List<Token> parameters = new ArrayList<>();
+    if (!check(RIGHT_PAREN)) {
+      do {
+        if (parameters.size() >= 255) {
+          error(peek(), "Can't have more than 255 parameters.");
+        }
+
+        parameters.add(
+            consume(IDENTIFIER, "Expect parameter name."));
+      } while (match(COMMA));
+    }
+    consume(RIGHT_PAREN, "Expect ')' after parameters.");
+    consume(LEFT_BRACE, "Expect '{' before " + kind + " body.");
+    List<Stmt> body = block();
+    return new Stmt.Function(keyword, parameters, body);
   }
 
   private Token consume(TokenType type, String message) {
