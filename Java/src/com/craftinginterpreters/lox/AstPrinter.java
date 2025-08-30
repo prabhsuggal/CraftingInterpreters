@@ -42,6 +42,11 @@ class AstPrinter implements Expr.Visitor<String> {
     return parenthesize("logical", expr);
   }
 
+  @Override
+  public String visitCallExpr(Expr.Call expr) {
+    return parenthesize("call", expr);
+  }
+
   private String parenthesize(String name, Expr... exprs) {
     StringBuilder builder = new StringBuilder();
 
