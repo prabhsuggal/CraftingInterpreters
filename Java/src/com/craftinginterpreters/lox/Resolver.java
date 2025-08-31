@@ -7,7 +7,7 @@ import java.util.Stack;
 
 class Resolver implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
   private final Interpreter interpreter;
-  private final Stack<Map<String, Boolean>> scopes = new Stack<>();
+  private final Stack<Map<String, VarInfo>> scopes = new Stack<>();
   private FunctionType currentFunction = FunctionType.NONE;
 
   Resolver(Interpreter interpreter) {
@@ -17,6 +17,28 @@ class Resolver implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
   private enum FunctionType {
     NONE,
     FUNCTION
+  }
+
+  private enum VarState {
+    DECLARED,
+    DEFINED,
+    USED
+  }
+
+  private static class VarInfo {
+    final VarState state;
+    final Token token;
+    final int index;
+
+    VarInfo(VarState state, Token token, int index) {
+      this.state = state;
+      this.token = token;
+      this.index = index;
+    }
+
+    VarInfo withState(VarState newState) {
+      return new VarInfo(newState, this.token, this.index);
+    }
   }
 
   @Override
@@ -137,11 +159,11 @@ class Resolver implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
   @Override
   public Void visitVariableExpr(Expr.Variable expr) {
     if (!scopes.isEmpty() &&
-        scopes.peek().get(expr.name.lexeme) == Boolean.FALSE) {
+        scopes.peek().get(expr.name.lexeme) != null &&
+        scopes.peek().get(expr.name.lexeme).state == VarState.DECLARED) {
       Lox.error(expr.name,
           "Can't read local variable in its own initializer.");
     }
-
     resolveLocal(expr, expr.name);
     return null;
   }
@@ -175,33 +197,50 @@ class Resolver implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
   }
 
   private void beginScope() {
-    scopes.push(new HashMap<String, Boolean>());
+    scopes.push(new HashMap<String, VarInfo>());
   }
 
   private void endScope() {
-    scopes.pop();
+    var scope = scopes.pop();
+    for (var entry : scope.entrySet()) {
+      if (entry.getValue().state != VarState.USED) {
+        Lox.error(entry.getValue().token, "Local variable is never used.");
+      }
+    }
   }
 
   private void declare(Token name) {
     if (scopes.isEmpty()) return;
 
-    Map<String, Boolean> scope = scopes.peek();
+    Map<String, VarInfo> scope = scopes.peek();
     if (scope.containsKey(name.lexeme)) {
       Lox.error(name,
           "Already a variable with this name in this scope.");
     }
-    scope.put(name.lexeme, false);
+    scope.put(name.lexeme, new VarInfo(VarState.DECLARED, name, scope.size()));
   }
 
   private void define(Token name) {
     if (scopes.isEmpty()) return;
-    scopes.peek().put(name.lexeme, true);
+    Map<String, VarInfo> scope = scopes.peek();
+    VarInfo existing = scope.get(name.lexeme);
+    if (existing != null) {
+      scope.put(name.lexeme, existing.withState(VarState.DEFINED));
+    }
   }
 
   private void resolveLocal(Expr expr, Token name) {
     for (int i = scopes.size() - 1; i >= 0; i--) {
-      if (scopes.get(i).containsKey(name.lexeme)) {
-        interpreter.resolve(expr, scopes.size() - 1 - i);
+      Map<String, VarInfo> scope = scopes.get(i);
+      if (scope.containsKey(name.lexeme)) {
+        // Only mark as USED when reading the variable, not when assigning to it
+        VarInfo existing = scope.get(name.lexeme);
+        if (expr instanceof Expr.Variable) {
+          if (existing != null) {
+            scope.put(name.lexeme, existing.withState(VarState.USED));
+          }
+        }
+        interpreter.resolve(expr, scopes.size() - 1 - i, existing.index);
         return;
       }
     }

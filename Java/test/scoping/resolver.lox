@@ -1,0 +1,8 @@
+
+var a = 10;
+{
+  var b = 23;
+  a = b;
+  print b;
+  print a;
+}

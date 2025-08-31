@@ -8,7 +8,17 @@ class Interpreter implements Expr.Visitor<Object>,
                              Stmt.Visitor<Void> {
   final Environment globals = new Environment();
   private Environment environment = globals;
-  private final Map<Expr, Integer> locals = new HashMap<>();
+  private final Map<Expr, VarLocInfo> locals = new HashMap<>();
+
+  private static class VarLocInfo {
+    final int depth;
+    final int index;
+
+    VarLocInfo(int depth, int index) {
+      this.depth = depth;
+      this.index = index;
+    }
+  }
 
   Interpreter() {
     globals.define("clock", new LoxCallable() {
@@ -115,8 +125,8 @@ class Interpreter implements Expr.Visitor<Object>,
     stmt.accept(this);
   }
 
-  void resolve(Expr expr, int depth) {
-    locals.put(expr, depth);
+  void resolve(Expr expr, int depth, int index) {
+    locals.put(expr, new VarLocInfo(depth, index));
   }
 
   void executeBlock(List<Stmt> statements,
@@ -199,9 +209,9 @@ class Interpreter implements Expr.Visitor<Object>,
   @Override
   public Object visitAssignExpr(Expr.Assign expr) {
     Object value = evaluate(expr.value);
-    Integer distance = locals.get(expr);
-    if (distance != null) {
-      environment.assignAt(distance, expr.name, value);
+    VarLocInfo info = locals.get(expr);
+    if (info != null) {
+      environment.assignAt(info.depth, info.index, value);
     } else {
       globals.assign(expr.name, value);
     }
@@ -214,9 +224,9 @@ class Interpreter implements Expr.Visitor<Object>,
   }
 
   private Object lookUpVariable(Token name, Expr expr) {
-    Integer distance = locals.get(expr);
-    if (distance != null) {
-      return environment.getAt(distance, name.lexeme);
+    VarLocInfo info = locals.get(expr);
+    if (info != null) {
+      return environment.getAt(info.depth, info.index);
     } else {
       return globals.get(name);
     }
