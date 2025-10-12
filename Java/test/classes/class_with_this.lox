@@ -1,0 +1,19 @@
+class Thing1 {
+  getCallback() {
+    class Thing2 {
+      getCallBack() {
+        fun localFunction() {
+          print this;
+        }
+
+        return localFunction;
+      }
+
+    }
+
+    return Thing2().getCallBack();
+  }
+}
+
+var callback = Thing1().getCallback();
+callback();
