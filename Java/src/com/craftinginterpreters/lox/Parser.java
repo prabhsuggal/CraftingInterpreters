@@ -43,17 +43,23 @@ class Parser {
 
     List<Stmt.Function> methods = new ArrayList<>();
     List<Stmt.Function> staticMethods = new ArrayList<>();
+    List<Stmt.Function> getters = new ArrayList<>();
     while (!check(RIGHT_BRACE) && !isAtEnd()) {
       if (match(CLASS)) {
         staticMethods.add(function("static method"));
       } else {
-        methods.add(function("method"));
+        var func = function("method");
+        if (func.isGetter) {
+          getters.add(func);
+        } else {
+          methods.add(func);
+        }
       }
     }
 
     consume(RIGHT_BRACE, "Expect '}' after class body.");
 
-    return new Stmt.Class(name, methods, staticMethods);
+    return new Stmt.Class(name, methods, staticMethods, getters);
   }
 
   private Stmt statement() {
@@ -170,22 +176,28 @@ class Parser {
 
   private Stmt.Function function(String kind) {
     Token name = consume(IDENTIFIER, "Expect " + kind + " name.");
-    consume(LEFT_PAREN, "Expect '(' after " + kind + " name.");
-    List<Token> parameters = new ArrayList<>();
-    if (!check(RIGHT_PAREN)) {
-      do {
-        if (parameters.size() >= 255) {
-          error(peek(), "Can't have more than 255 parameters.");
-        }
 
-        parameters.add(
-            consume(IDENTIFIER, "Expect parameter name."));
-      } while (match(COMMA));
+    List<Token> parameters = new ArrayList<>();
+    boolean isGetter = false;
+    if (check(LEFT_PAREN)) {
+      consume(LEFT_PAREN, "Expect '(' after " + kind + " name.");
+      if (!check(RIGHT_PAREN)) {
+        do {
+          if (parameters.size() >= 255) {
+            error(peek(), "Can't have more than 255 parameters.");
+          }
+
+          parameters.add(
+              consume(IDENTIFIER, "Expect parameter name."));
+        } while (match(COMMA));
+      }
+      consume(RIGHT_PAREN, "Expect ')' after parameters.");
+    } else {
+      isGetter = true;
     }
-    consume(RIGHT_PAREN, "Expect ')' after parameters.");
     consume(LEFT_BRACE, "Expect '{' before " + kind + " body.");
     List<Stmt> body = block();
-    return new Stmt.Function(name, parameters, body);
+    return new Stmt.Function(name, parameters, body, isGetter);
   }
 
   private List<Stmt> block() {

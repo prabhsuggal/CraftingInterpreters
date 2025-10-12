@@ -1,13 +1,16 @@
 package com.craftinginterpreters.lox;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 
 class LoxInstance {
-  private LoxClass klass;
+  private final LoxClass klass;
+  private final Interpreter interpreter;
   private final Map<String, Object> fields = new HashMap<>();
 
-  LoxInstance(LoxClass klass) {
+  LoxInstance(LoxClass klass, Interpreter interpreter) {
+    this.interpreter = interpreter;
     this.klass = klass;
   }
 
@@ -15,6 +18,9 @@ class LoxInstance {
     if (fields.containsKey(name.lexeme)) {
       return fields.get(name.lexeme);
     }
+
+    LoxFunction getter = klass.findGetter(name.lexeme);
+    if (getter != null) return getter.bind(this).call(interpreter, new ArrayList<>());
 
     LoxFunction method = klass.findMethod(name.lexeme);
     if (method != null) return method.bind(this);

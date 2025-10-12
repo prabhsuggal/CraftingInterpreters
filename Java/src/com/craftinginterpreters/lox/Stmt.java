@@ -27,10 +27,11 @@ abstract class Stmt {
     final List<Stmt> statements;
   }
   static class Class extends Stmt {
-    Class(Token name, List<Stmt.Function> methods, List<Stmt.Function> staticMethods) {
+    Class(Token name, List<Stmt.Function> methods, List<Stmt.Function> staticMethods, List<Stmt.Function> getters) {
       this.name = name;
       this.methods = methods;
       this.staticMethods = staticMethods;
+      this.getters = getters;
     }
 
     @Override
@@ -41,6 +42,7 @@ abstract class Stmt {
     final Token name;
     final List<Stmt.Function> methods;
     final List<Stmt.Function> staticMethods;
+    final List<Stmt.Function> getters;
   }
   static class Expression extends Stmt {
     Expression(Expr expression) {
@@ -55,10 +57,11 @@ abstract class Stmt {
     final Expr expression;
   }
   static class Function extends Stmt {
-    Function(Token name, List<Token> params, List<Stmt> body) {
+    Function(Token name, List<Token> params, List<Stmt> body, boolean isGetter) {
       this.name = name;
       this.params = params;
       this.body = body;
+      this.isGetter = isGetter;
     }
 
     @Override
@@ -69,6 +72,7 @@ abstract class Stmt {
     final Token name;
     final List<Token> params;
     final List<Stmt> body;
+    final boolean isGetter;
   }
   static class If extends Stmt {
     If(Expr condition, Stmt thenBranch, Stmt elseBranch) {

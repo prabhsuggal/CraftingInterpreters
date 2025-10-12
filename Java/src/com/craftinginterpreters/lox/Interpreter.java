@@ -175,7 +175,14 @@ class Interpreter implements Expr.Visitor<Object>,
       staticMethods.put(method.name.lexeme, function);
     }
 
-    LoxClass klass = new LoxClass(stmt.name.lexeme, methods, staticMethods);
+    Map<String, LoxFunction> getters = new HashMap<>();
+    for (Stmt.Function method : stmt.getters) {
+      LoxFunction function = new LoxFunction(method, environment,
+          false);
+      getters.put(method.name.lexeme, function);
+    }
+
+    LoxClass klass = new LoxClass(stmt.name.lexeme, this, methods, staticMethods, getters);
     environment.assign(stmt.name, klass);
     return null;
   }

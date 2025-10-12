@@ -19,7 +19,8 @@ class Resolver implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
     FUNCTION,
     INITIALIZER,
     STATIC_METHOD,
-    METHOD
+    METHOD,
+    GETTER
   }
 
   private enum ClassType {
@@ -59,6 +60,11 @@ class Resolver implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
       if (method.name.lexeme.equals("init")) {
         declaration = FunctionType.INITIALIZER;
       }
+      resolveFunction(method, declaration);
+    }
+
+    for (Stmt.Function method : stmt.getters) {
+      FunctionType declaration = FunctionType.GETTER;
       resolveFunction(method, declaration);
     }
 
@@ -240,9 +246,16 @@ class Resolver implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
     FunctionType enclosingFunction = currentFunction;
     currentFunction = type;
     beginScope();
-    for (Token param : function.params) {
-      declare(param);
-      define(param);
+    if (currentFunction != FunctionType.GETTER) {
+      for (Token param : function.params) {
+        declare(param);
+        define(param);
+      }
+    } else {
+      // Getters should have no parameters
+      if (!function.params.isEmpty()) {
+        Lox.error(function.name, "Getters cannot have parameters.");
+      }
     }
     resolve(function.body);
     endScope();
