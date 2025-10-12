@@ -18,6 +18,7 @@ class Resolver implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
     NONE,
     FUNCTION,
     INITIALIZER,
+    STATIC_METHOD,
     METHOD
   }
 
@@ -44,6 +45,14 @@ class Resolver implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
 
     beginScope();
     scopes.peek().put("this", true);
+
+    for (Stmt.Function method : stmt.staticMethods) {
+      FunctionType declaration = FunctionType.STATIC_METHOD;
+      if (method.name.lexeme.equals("init")) {
+        Lox.error(method.name, "init is not allowed in a static context.");
+      }
+      resolveFunction(method, declaration);
+    }
 
     for (Stmt.Function method : stmt.methods) {
       FunctionType declaration = FunctionType.METHOD;
@@ -183,6 +192,11 @@ class Resolver implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
     if (currentClass == ClassType.NONE) {
       Lox.error(expr.keyword,
           "Can't use 'this' outside of a class.");
+      return null;
+    }
+    if (currentFunction == FunctionType.STATIC_METHOD) {
+      Lox.error(expr.keyword,
+          "Can't use 'this' in a static context.");
       return null;
     }
     resolveLocal(expr, expr.keyword);
