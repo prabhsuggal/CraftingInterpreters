@@ -1,0 +1,10 @@
+class Doughnut {
+  cook() {
+    print "Fry until golden brown.";
+    print this.this;
+  }
+}
+
+class BostonCream < Doughnut {}
+
+BostonCream().cook();
