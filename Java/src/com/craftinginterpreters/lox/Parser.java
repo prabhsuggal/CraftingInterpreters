@@ -215,6 +215,9 @@ class Parser {
       } else if (expr instanceof Expr.Get) {
         Expr.Get get = (Expr.Get)expr;
         return new Expr.Set(get.object, get.name, value);
+      } else if (expr instanceof Expr.ArrayIndex) {
+        Expr.ArrayIndex arrayIndex = (Expr.ArrayIndex)expr;
+        return new Expr.SetArrayIndex(arrayIndex.array, arrayIndex.index, value);
       }
 
       error(equals, "Invalid assignment target.");
@@ -359,13 +362,30 @@ class Parser {
 
     if (match(THIS)) return new Expr.This(previous());
     if (match(IDENTIFIER)) {
-      return new Expr.Variable(previous());
+      Expr expr = new Expr.Variable(previous());
+      if (match(LEFT_BRACKET)) {
+        Expr index = expression();
+        consume(RIGHT_BRACKET, "Expect ']' after index.");
+        expr = new Expr.ArrayIndex(expr, index);
+      }
+      return expr;
     }
 
     if (match(LEFT_PAREN)) {
       Expr expr = expression();
       consume(RIGHT_PAREN, "Expect ')' after expression.");
       return new Expr.Grouping(expr);
+    }
+
+    if (match(LEFT_BRACKET)) {
+      List<Expr> elements = new ArrayList<>();
+      if (!check(RIGHT_BRACKET)) {
+        do {
+          elements.add(expression());
+        } while (match(COMMA));
+      }
+      consume(RIGHT_BRACKET, "Expect ']' after list elements.");
+      return new Expr.ArrayList(elements);
     }
 
     throw error(peek(), "Expect expression.");

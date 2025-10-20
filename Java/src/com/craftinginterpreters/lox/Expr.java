@@ -10,8 +10,11 @@ abstract class Expr {
     R visitGetExpr(Get expr);
     R visitGroupingExpr(Grouping expr);
     R visitLiteralExpr(Literal expr);
+    R visitArrayListExpr(ArrayList expr);
     R visitLogicalExpr(Logical expr);
     R visitSetExpr(Set expr);
+    R visitArrayIndexExpr(ArrayIndex expr);
+    R visitSetArrayIndexExpr(SetArrayIndex expr);
     R visitSuperExpr(Super expr);
     R visitThisExpr(This expr);
     R visitUnaryExpr(Unary expr);
@@ -101,6 +104,18 @@ abstract class Expr {
 
     final Object value;
   }
+  static class ArrayList extends Expr {
+    ArrayList(List<Expr> elements) {
+      this.elements = elements;
+    }
+
+    @Override
+    <R> R accept(Visitor<R> visitor) {
+      return visitor.visitArrayListExpr(this);
+    }
+
+    final List<Expr> elements;
+  }
   static class Logical extends Expr {
     Logical(Expr left, Token operator, Expr right) {
       this.left = left;
@@ -131,6 +146,36 @@ abstract class Expr {
 
     final Expr object;
     final Token name;
+    final Expr value;
+  }
+  static class ArrayIndex extends Expr {
+    ArrayIndex(Expr array, Expr index) {
+      this.array = array;
+      this.index = index;
+    }
+
+    @Override
+    <R> R accept(Visitor<R> visitor) {
+      return visitor.visitArrayIndexExpr(this);
+    }
+
+    final Expr array;
+    final Expr index;
+  }
+  static class SetArrayIndex extends Expr {
+    SetArrayIndex(Expr array, Expr index, Expr value) {
+      this.array = array;
+      this.index = index;
+      this.value = value;
+    }
+
+    @Override
+    <R> R accept(Visitor<R> visitor) {
+      return visitor.visitSetArrayIndexExpr(this);
+    }
+
+    final Expr array;
+    final Expr index;
     final Expr value;
   }
   static class Super extends Expr {

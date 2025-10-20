@@ -187,6 +187,29 @@ class Resolver implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
   }
 
   @Override
+  public Void visitArrayListExpr(Expr.ArrayList expr) {
+    for (Expr element : expr.elements) {
+      resolve(element);
+    }
+    return null;
+  }
+
+  @Override
+  public Void visitArrayIndexExpr(Expr.ArrayIndex expr) {
+    resolve(expr.array);
+    resolve(expr.index);
+    return null;
+  }
+
+  @Override
+  public Void visitSetArrayIndexExpr(Expr.SetArrayIndex expr) {
+    resolve(expr.array);
+    resolve(expr.index);
+    resolve(expr.value);
+    return null;
+  }
+
+  @Override
   public Void visitLogicalExpr(Expr.Logical expr) {
     resolve(expr.left);
     resolve(expr.right);

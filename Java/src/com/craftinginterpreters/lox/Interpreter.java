@@ -42,6 +42,45 @@ class Interpreter implements Expr.Visitor<Object>,
   }
 
   @Override
+  public Object visitArrayListExpr(Expr.ArrayList expr) {
+    List<Object> elements = new ArrayList<>();
+    for (Expr element : expr.elements) {
+      elements.add(evaluate(element));
+    }
+    return new LoxArrayList(elements);
+  }
+
+  @Override
+  public Object visitArrayIndexExpr(Expr.ArrayIndex expr) {
+    Object array = evaluate(expr.array);
+    Object index = evaluate(expr.index);
+    if (array instanceof LoxArrayList) {
+      if (index instanceof Double) return ((LoxArrayList) array).get(((Double)index).intValue());
+    }
+
+    throw new RuntimeError(((Expr.Variable)expr.array).name,
+      "Array index must be a number. Got " + index + " instead.");
+  }
+
+  @Override
+  public Object visitSetArrayIndexExpr(Expr.SetArrayIndex expr) {
+    Object array = evaluate(expr.array);
+    Object index = evaluate(expr.index);
+    Object value = evaluate(expr.value);
+    if (!(array instanceof LoxArrayList)) {
+      throw new RuntimeError(((Expr.Variable)expr.array).name,
+        "Only arrays have indices.");
+    }
+    if (index instanceof Double) {
+      ((LoxArrayList) array).set(((Double)index).intValue(), value);
+    } else {
+      throw new RuntimeError(((Expr.Variable)expr.index).name,
+        "Array index must be a number. Got " + index + " instead.");
+    }
+    return value;
+  }
+
+  @Override
   public Object visitLogicalExpr(Expr.Logical expr) {
     Object left = evaluate(expr.left);
 
@@ -362,6 +401,13 @@ class Interpreter implements Expr.Visitor<Object>,
     Object object = evaluate(expr.object);
     if (object instanceof LoxInstance) {
       return ((LoxInstance) object).get(expr.name);
+    } else if (object instanceof LoxArrayList) {
+      switch (expr.name.lexeme) {
+        case "length":
+          return ((LoxArrayList) object).size();
+        default:
+          return ((LoxArrayList) object).getArrMethods(expr.name);
+        }
     }
 
     throw new RuntimeError(expr.name,

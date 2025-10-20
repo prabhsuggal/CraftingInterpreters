@@ -1,0 +1,8 @@
+var arr = [1, 2, 3, "hello"];
+print arr[0];        // 1
+arr[1] = "world";
+print arr.length;    // 4
+arr.push(42);
+
+print arr;
+print arr.length;
