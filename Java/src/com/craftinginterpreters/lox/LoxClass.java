@@ -5,12 +5,12 @@ import java.util.Map;
 
 class LoxClass implements LoxCallable {
   final String name;
-  final LoxClass superclass;
+  final List<LoxClass> superclasses;
   private final Map<String, LoxFunction> methods;
 
-  LoxClass(String name, LoxClass superclass, Map<String, LoxFunction> methods) {
+  LoxClass(String name, List<LoxClass> superclasses, Map<String, LoxFunction> methods) {
     this.name = name;
-    this.superclass = superclass;
+    this.superclasses = superclasses;
     this.methods = methods;
   }
 
@@ -19,10 +19,14 @@ class LoxClass implements LoxCallable {
       return methods.get(name);
     }
 
-    if (superclass != null) {
-      return superclass.findMethod(name);
+    if (superclasses.size() > 0) {
+      for (LoxClass superclass : superclasses) {
+        LoxFunction method = superclass.findMethod(name);
+        if (method != null) {
+          return method;
+        }
+      }
     }
-
     return null;
   }
 

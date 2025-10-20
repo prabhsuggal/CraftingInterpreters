@@ -1,0 +1,38 @@
+class Doughnut {
+  cook() {
+    print "Fry until golden brown.";
+    print this.flavor;
+  }
+}
+
+class Sweet {
+  cook() {
+    print "Sweet are made as you like it.";
+  }
+
+  serve() {
+    print "serve hot";
+  }
+}
+
+class BostonCream < Doughnut < Sweet {
+  cook() {
+    print "trying something else.";
+    super.cook();
+    Doughnut.cook();
+    Sweet.cook();
+  }
+
+}
+
+var b = BostonCream();
+b.flavor = "sweet";
+b.cook();
+b.serve();
+
+// output is as follows:
+// trying something else.
+// Fry until golden brown.
+// Fry until golden brown.
+// Sweet are made as you like it.
+// serve hot

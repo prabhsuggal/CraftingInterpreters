@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 class Interpreter implements Expr.Visitor<Object>,
                              Stmt.Visitor<Void> {
   final Environment globals = new Environment();
@@ -176,18 +177,21 @@ class Interpreter implements Expr.Visitor<Object>,
 
   @Override
   public Void visitClassStmt(Stmt.Class stmt) {
-    Object superclass = null;
-    if (stmt.superclass != null) {
-      superclass = evaluate(stmt.superclass);
-      if (!(superclass instanceof LoxClass)) {
-        throw new RuntimeError(stmt.superclass.name,
+    for (Expr.Variable superclass : stmt.superclasses) {
+      Object sclass = evaluate(superclass);
+      if (!(sclass instanceof LoxClass)) {
+        throw new RuntimeError(superclass.name,
             "Superclass must be a class.");
       }
     }
     environment.define(stmt.name.lexeme, null);
-    if (stmt.superclass != null) {
+    if (stmt.superclasses.size() > 0) {
       environment = new Environment(environment);
-      environment.define("super", superclass);
+      environment.define("super", evaluate(stmt.superclasses.get(0)));
+      for (int i = stmt.superclasses.size() - 1; i >= 0; i--) {
+        environment.define(stmt.superclasses.get(i).name.lexeme,
+          evaluate(stmt.superclasses.get(i)));
+      }
     }
     Map<String, LoxFunction> methods = new HashMap<>();
     for (Stmt.Function method : stmt.methods) {
@@ -197,8 +201,11 @@ class Interpreter implements Expr.Visitor<Object>,
     }
 
     LoxClass klass = new LoxClass(stmt.name.lexeme,
-        (LoxClass)superclass, methods);
-    if (superclass != null) {
+        stmt.superclasses.stream()
+        .map(superclass -> (LoxClass)evaluate(superclass))
+        .collect(Collectors.toList()),
+        methods);
+    if (stmt.superclasses.size() > 0) {
       environment = environment.enclosing;
     }
     environment.assign(stmt.name, klass);
@@ -362,6 +369,16 @@ class Interpreter implements Expr.Visitor<Object>,
     Object object = evaluate(expr.object);
     if (object instanceof LoxInstance) {
       return ((LoxInstance) object).get(expr.name);
+    } else if (object instanceof LoxClass) {
+      int distance = locals.get(expr.object);
+      LoxClass superclass = (LoxClass)object;
+      LoxInstance instance = (LoxInstance)environment.getAt(distance - 1, "this");
+      LoxFunction method = superclass.findMethod(expr.name.lexeme);
+      if (method == null) {
+        throw new RuntimeError(expr.name,
+            "Undefined property '" + expr.name.lexeme + "'.");
+      }
+      return method.bind(instance);
     }
 
     throw new RuntimeError(expr.name,

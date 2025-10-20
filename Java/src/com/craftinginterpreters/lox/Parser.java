@@ -39,10 +39,12 @@ class Parser {
 
   private Stmt classDeclaration() {
     Token name = consume(IDENTIFIER, "Expect class name.");
-    Expr.Variable superclass = null;
+    List<Expr.Variable> superclasses = new ArrayList<>();
     if (match(LESS)) {
-      consume(IDENTIFIER, "Expect superclass name.");
-      superclass = new Expr.Variable(previous());
+      do {
+        consume(IDENTIFIER, "Expect superclass name.");
+        superclasses.add(new Expr.Variable(previous()));
+      } while (match(LESS));
     }
     consume(LEFT_BRACE, "Expect '{' before class body.");
     List<Stmt.Function> methods = new ArrayList<>();
@@ -52,7 +54,7 @@ class Parser {
 
     consume(RIGHT_BRACE, "Expect '}' after class body.");
 
-    return new Stmt.Class(name, superclass, methods);
+    return new Stmt.Class(name, superclasses, methods);
   }
 
   private Stmt statement() {

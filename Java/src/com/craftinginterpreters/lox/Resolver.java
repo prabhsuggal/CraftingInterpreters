@@ -45,20 +45,27 @@ class Resolver implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
     define(stmt.name);
 
 
-    if (stmt.superclass != null &&
-        stmt.name.lexeme.equals(stmt.superclass.name.lexeme)) {
-      Lox.error(stmt.superclass.name,
-          "A class can't inherit from itself.");
+    for (Expr.Variable superclass : stmt.superclasses) {
+      if (stmt.name.lexeme.equals(superclass.name.lexeme)) {
+        Lox.error(superclass.name,
+            "A class can't inherit from itself.");
+      }
     }
 
-    if (stmt.superclass != null) {
+    if (stmt.superclasses.size() > 0) {
       currentClass = ClassType.SUBCLASS;
-      resolve(stmt.superclass);
     }
 
-    if (stmt.superclass != null) {
+    for (int i = 0; i < stmt.superclasses.size(); i++) {
+      resolve(stmt.superclasses.get(i));
+    }
+
+    if (stmt.superclasses.size() > 0) {
       beginScope();
       scopes.peek().put("super", true);
+      for (int i = stmt.superclasses.size() - 1; i >= 0; i--) {
+        scopes.peek().put(stmt.superclasses.get(i).name.lexeme, true);
+      }
     }
 
     beginScope();
@@ -74,7 +81,7 @@ class Resolver implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
 
     endScope();
 
-    if (stmt.superclass != null) {
+    if (stmt.superclasses.size() > 0) {
       endScope();
     }
 
