@@ -19,9 +19,10 @@ class LoxFunction implements LoxCallable {
     return declaration.params.size();
   }
 
-  LoxFunction bind(LoxInstance instance) {
+  LoxFunction bind(LoxInstance instance, LoxFunction innerFunction) {
     Environment environment = new Environment(closure);
-    environment.define("this", instance);
+    if(instance != null) environment.define("this", instance);
+    if (innerFunction != null) environment.define("inner", innerFunction);
     return new LoxFunction(declaration, environment,
                            isInitializer);
   }

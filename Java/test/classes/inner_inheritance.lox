@@ -1,0 +1,22 @@
+class Doughnut {
+  cook() {
+    print "Fry until golden brown.";
+    inner();
+    print "Place in a nice box.";
+  }
+}
+
+class AmericanDoughnut < Doughnut {
+  cook() {
+    print "American dream with chocolate.";
+    inner();
+  }
+}
+
+class BostonCream < AmericanDoughnut {
+  cook() {
+    print "Pipe full of custard and coat with chocolate.";
+  }
+}
+
+BostonCream().cook();

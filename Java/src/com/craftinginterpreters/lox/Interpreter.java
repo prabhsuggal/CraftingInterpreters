@@ -76,16 +76,21 @@ class Interpreter implements Expr.Visitor<Object>,
     LoxInstance object = (LoxInstance)environment.getAt(
       distance - 1, "this");
 
-    LoxFunction method = superclass.findMethod(expr.method.lexeme);
+    LoxFunction method = superclass.findMethod(expr.method.lexeme, object, null);
     if (method == null) {
       throw new RuntimeError(expr.method,
           "Undefined property '" + expr.method.lexeme + "'.");
     }
-    return method.bind(object);
+    return method.bind(object, null);
   }
 
   @Override
   public Object visitThisExpr(Expr.This expr) {
+    return lookUpVariable(expr.keyword, expr);
+  }
+
+  @Override
+  public Object visitInnerExpr(Expr.Inner expr) {
     return lookUpVariable(expr.keyword, expr);
   }
 

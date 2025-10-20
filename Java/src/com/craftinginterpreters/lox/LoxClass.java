@@ -14,16 +14,18 @@ class LoxClass implements LoxCallable {
     this.methods = methods;
   }
 
-  LoxFunction findMethod(String name) {
+  LoxFunction findMethod(String name, LoxInstance instance, LoxFunction innerFunction) {
     if (methods.containsKey(name)) {
-      return methods.get(name);
+      innerFunction = methods.get(name).bind(instance, innerFunction);
     }
 
     if (superclass != null) {
-      return superclass.findMethod(name);
+      LoxFunction func = superclass.findMethod(name, instance, innerFunction);
+      if(func != null) {
+        return func;
+      }
     }
-
-    return null;
+    return innerFunction;
   }
 
   @Override
@@ -35,16 +37,16 @@ class LoxClass implements LoxCallable {
   public Object call(Interpreter interpreter,
                      List<Object> arguments) {
     LoxInstance instance = new LoxInstance(this);
-    LoxFunction initializer = findMethod("init");
+    LoxFunction initializer = findMethod("init", instance, null);
     if (initializer != null) {
-      initializer.bind(instance).call(interpreter, arguments);
+      initializer.call(interpreter, arguments);
     }
     return instance;
   }
 
   @Override
   public int arity() {
-    LoxFunction initializer = findMethod("init");
+    LoxFunction initializer = findMethod("init", null, null);
     if (initializer == null) return 0;
     return initializer.arity();
   }
